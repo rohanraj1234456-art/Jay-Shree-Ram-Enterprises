@@ -1,0 +1,320 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'rohanraj1234456@gmail.com' &&
+          request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 50 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 200)) &&
+        (!('imageKey' in data) || (data.imageKey is string && data.imageKey.size() <= 200000)) &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.description is string && data.description.size() <= 1500 &&
+        data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
+        data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+        data.pricePaise is int && data.pricePaise > 0 && data.pricePaise <= 1000000000 &&
+        data.mrpPaise is int && data.mrpPaise >= data.pricePaise && data.mrpPaise <= 1000000000 &&
+        data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 1000000 &&
+        data.unitLabel is string && data.unitLabel.size() >= 1 && data.unitLabel.size() <= 40 &&
+        (!('sku' in data) || (data.sku is string && data.sku.size() <= 40)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 200000)) &&
+        data.active is bool &&
+        data.featured is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCoupon(data) {
+      return data.code is string && data.code.size() >= 2 && data.code.size() <= 24 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 200)) &&
+        data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 90 &&
+        data.flatDiscountPaise is int && data.flatDiscountPaise >= 0 && data.flatDiscountPaise <= 100000000 &&
+        data.minOrderPaise is int && data.minOrderPaise >= 0 && data.minOrderPaise <= 100000000 &&
+        data.maxDiscountPaise is int && data.maxDiscountPaise >= 0 && data.maxDiscountPaise <= 100000000 &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStoreConfig(data) {
+      return data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
+        data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 80 &&
+        data.upiMerchantName is string && data.upiMerchantName.size() >= 2 && data.upiMerchantName.size() <= 80 &&
+        data.supportPhone is string && data.supportPhone.size() >= 5 && data.supportPhone.size() <= 30 &&
+        data.supportEmail is string && data.supportEmail.size() >= 5 && data.supportEmail.size() <= 120 &&
+        data.address is string && data.address.size() >= 5 && data.address.size() <= 300 &&
+        (!('gstin' in data) || (data.gstin is string && data.gstin.size() <= 30)) &&
+        (!('businessHours' in data) || (data.businessHours is string && data.businessHours.size() <= 120)) &&
+        data.deliveryFeePaise is int && data.deliveryFeePaise >= 0 && data.deliveryFeePaise <= 1000000 &&
+        data.freeDeliveryAbovePaise is int && data.freeDeliveryAbovePaise >= 0 && data.freeDeliveryAbovePaise <= 100000000 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 25)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAddress(data) {
+      return data.label is string && data.label.size() >= 1 && data.label.size() <= 30 &&
+        data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 80 &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20 &&
+        data.line1 is string && data.line1.size() >= 3 && data.line1.size() <= 200 &&
+        (!('line2' in data) || (data.line2 is string && data.line2.size() <= 200)) &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.pincode is string && data.pincode.matches('^[0-9]{6}$') &&
+        data.defaultAddress is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCartItem(data) {
+      return data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+        data.quantity is int && data.quantity >= 1 && data.quantity <= 99 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrderStatus(status) {
+      return status in [
+        'ORDER_PLACED',
+        'PAYMENT_CONFIRMED',
+        'PROCESSING',
+        'SHIPPED',
+        'OUT_FOR_DELIVERY',
+        'DELIVERED',
+        'CANCELLED'
+      ];
+    }
+
+    function isValidPaymentStatus(status) {
+      return status in [
+        'PENDING_PAYMENT',
+        'PENDING_VERIFICATION',
+        'VERIFIED',
+        'FAILED',
+        'REFUNDED'
+      ];
+    }
+
+    function isValidOrder(data) {
+      return data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 40 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 150 &&
+        data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 25 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.subtotalPaise is int && data.subtotalPaise > 0 && data.subtotalPaise <= 1000000000 &&
+        data.discountPaise is int && data.discountPaise >= 0 && data.discountPaise <= data.subtotalPaise &&
+        data.deliveryFeePaise is int && data.deliveryFeePaise >= 0 && data.deliveryFeePaise <= 1000000 &&
+        data.totalPaise is int && data.totalPaise >= 0 && data.totalPaise <= 1001000000 &&
+        (!('couponCode' in data) || (data.couponCode is string && data.couponCode.size() <= 24)) &&
+        data.paymentMethod == 'UPI_ONLY' &&
+        isValidPaymentStatus(data.paymentStatus) &&
+        (!('upiRefId' in data) || (data.upiRefId is string && data.upiRefId.size() <= 64)) &&
+        isValidOrderStatus(data.status) &&
+        data.shippingAddress is string && data.shippingAddress.size() >= 10 && data.shippingAddress.size() <= 500 &&
+        (!('trackingNote' in data) || (data.trackingNote is string && data.trackingNote.size() <= 250)) &&
+        (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() <= 200)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- ADMIN REGISTRY (read own doc only, never client-writable) ---
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // --- STORE CATALOG (single-vendor, admin write only) ---
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(categoryId) &&
+        incoming().keys().hasAll(['name', 'sortOrder', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'description', 'imageKey', 'sortOrder', 'active', 'createdAt', 'updatedAt']) &&
+        isValidCategory(incoming());
+      allow update: if isAdmin() && isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'imageKey', 'sortOrder', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(productId) &&
+        incoming().keys().hasAll(['name', 'description', 'categoryId', 'categoryName', 'pricePaise', 'mrpPaise', 'stockQty', 'unitLabel', 'active', 'featured', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'description', 'categoryId', 'categoryName', 'pricePaise', 'mrpPaise', 'stockQty', 'unitLabel', 'sku', 'imageUrl', 'active', 'featured', 'createdAt', 'updatedAt']) &&
+        isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'categoryId', 'categoryName', 'pricePaise', 'mrpPaise', 'stockQty', 'unitLabel', 'sku', 'imageUrl', 'active', 'featured', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /coupons/{couponId} {
+      allow get: if isSignedIn() && isValidId(couponId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(couponId) &&
+        incoming().keys().hasAll(['code', 'title', 'discountPercent', 'flatDiscountPaise', 'minOrderPaise', 'maxDiscountPaise', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['code', 'title', 'description', 'discountPercent', 'flatDiscountPaise', 'minOrderPaise', 'maxDiscountPaise', 'active', 'createdAt', 'updatedAt']) &&
+        isValidCoupon(incoming());
+      allow update: if isAdmin() && isValidId(couponId) &&
+        isValidCoupon(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['code', 'title', 'description', 'discountPercent', 'flatDiscountPaise', 'minOrderPaise', 'maxDiscountPaise', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(couponId);
+    }
+
+    match /store_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) &&
+        incoming().keys().hasAll(['businessName', 'upiId', 'upiMerchantName', 'supportPhone', 'supportEmail', 'address', 'deliveryFeePaise', 'freeDeliveryAbovePaise', 'updatedAt']) &&
+        incoming().keys().hasOnly(['businessName', 'upiId', 'upiMerchantName', 'supportPhone', 'supportEmail', 'address', 'gstin', 'businessHours', 'deliveryFeePaise', 'freeDeliveryAbovePaise', 'updatedAt']) &&
+        isValidStoreConfig(incoming());
+      allow update: if isAdmin() && isValidId(settingId) &&
+        isValidStoreConfig(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'upiId', 'upiMerchantName', 'supportPhone', 'supportEmail', 'address', 'gstin', 'businessHours', 'deliveryFeePaise', 'freeDeliveryAbovePaise', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- CUSTOMER PROFILES & PRIVATE PII ---
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'updatedAt']);
+      allow delete: if false;
+
+      match /addresses/{addressId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(addressId);
+        allow list: if (isOwner(userId) || isAdmin());
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(addressId) &&
+          incoming().keys().hasAll(['label', 'recipientName', 'phone', 'line1', 'city', 'state', 'pincode', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['label', 'recipientName', 'phone', 'line1', 'line2', 'city', 'state', 'pincode', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+          isValidAddress(incoming());
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(addressId) &&
+          isValidAddress(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['label', 'recipientName', 'phone', 'line1', 'line2', 'city', 'state', 'pincode', 'defaultAddress', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(addressId);
+      }
+
+      match /cart/{productId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(productId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(productId) &&
+          incoming().productId == productId &&
+          incoming().keys().hasAll(['productId', 'quantity', 'updatedAt']) &&
+          incoming().keys().hasOnly(['productId', 'quantity', 'updatedAt']) &&
+          isValidCartItem(incoming());
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(productId) &&
+          isValidCartItem(incoming()) &&
+          incoming().productId == existing().productId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(productId);
+      }
+    }
+
+    // --- ORDERS (STRICT UPI-ONLY & ZERO FAKE PAYMENT CONFIRMATION) ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().paymentMethod == 'UPI_ONLY' &&
+        incoming().status == 'ORDER_PLACED' &&
+        incoming().paymentStatus in ['PENDING_PAYMENT', 'PENDING_VERIFICATION'] &&
+        incoming().keys().hasAll(['orderNumber', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'items', 'subtotalPaise', 'discountPaise', 'deliveryFeePaise', 'totalPaise', 'paymentMethod', 'paymentStatus', 'status', 'shippingAddress', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['orderNumber', 'userId', 'customerName', 'customerEmail', 'customerPhone', 'items', 'subtotalPaise', 'discountPaise', 'deliveryFeePaise', 'totalPaise', 'couponCode', 'paymentMethod', 'paymentStatus', 'upiRefId', 'status', 'shippingAddress', 'trackingNote', 'cancelReason', 'createdAt', 'updatedAt']) &&
+        isValidOrder(incoming());
+      allow update: if isSignedIn() && isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().paymentMethod == existing().paymentMethod &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().totalPaise == existing().totalPaise &&
+        incoming().subtotalPaise == existing().subtotalPaise &&
+        incoming().discountPaise == existing().discountPaise &&
+        incoming().deliveryFeePaise == existing().deliveryFeePaise &&
+        incoming().items == existing().items &&
+        (
+          (isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'trackingNote', 'upiRefId', 'cancelReason', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid &&
+            existing().status == 'ORDER_PLACED' &&
+            incoming().paymentStatus == 'PENDING_VERIFICATION' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upiRefId', 'paymentStatus', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid &&
+            existing().status in ['ORDER_PLACED', 'PAYMENT_CONFIRMED'] &&
+            incoming().status == 'CANCELLED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+  }
+}

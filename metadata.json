@@ -1,0 +1,6 @@
+{
+  "name": "JSR Enterprises",
+  "description": "Single-vendor e-commerce store and admin dashboard for Jay Shree Ram Enterprises with UPI-only payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Single-vendor product category managed by Jay Shree Ram Enterprises.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Category display name (2-50 chars)" },
+        "description": { "type": "string", "description": "Optional short description" },
+        "imageKey": { "type": "string", "description": "Bundled resource key or HTTPS/data image URI" },
+        "sortOrder": { "type": "integer", "description": "Ascending display order" },
+        "active": { "type": "boolean", "description": "Whether category is visible in store" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product sold exclusively by Jay Shree Ram Enterprises.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product title (2-120 chars)" },
+        "description": { "type": "string", "description": "Detailed product description" },
+        "categoryId": { "type": "string", "description": "Parent category document ID" },
+        "categoryName": { "type": "string", "description": "Denormalized category name" },
+        "pricePaise": { "type": "integer", "description": "Selling price in INR paise" },
+        "mrpPaise": { "type": "integer", "description": "Maximum retail price in INR paise" },
+        "stockQty": { "type": "integer", "description": "Available inventory units" },
+        "unitLabel": { "type": "string", "description": "Pack size or unit e.g. 250 g, 1 Set" },
+        "sku": { "type": "string", "description": "Optional internal SKU" },
+        "imageUrl": { "type": "string", "description": "Bundled res key, HTTPS URL, or resized data URI" },
+        "active": { "type": "boolean", "description": "Visible to customers when true" },
+        "featured": { "type": "boolean", "description": "Featured on homepage" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "description", "categoryId", "categoryName", "pricePaise", "mrpPaise", "stockQty", "unitLabel", "active", "featured", "createdAt", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Discount offer managed by store admin.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Uppercase promo code (2-24 chars)" },
+        "title": { "type": "string", "description": "Short offer title" },
+        "description": { "type": "string", "description": "Terms or summary" },
+        "discountPercent": { "type": "integer", "description": "Percentage off (0-90)" },
+        "flatDiscountPaise": { "type": "integer", "description": "Flat discount in paise" },
+        "minOrderPaise": { "type": "integer", "description": "Minimum cart subtotal in paise" },
+        "maxDiscountPaise": { "type": "integer", "description": "Maximum discount cap in paise" },
+        "active": { "type": "boolean", "description": "Offer enabled flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["code", "title", "discountPercent", "flatDiscountPaise", "minOrderPaise", "maxDiscountPaise", "active", "createdAt", "updatedAt"]
+    },
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Single-vendor UPI and support settings.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string" },
+        "upiId": { "type": "string" },
+        "upiMerchantName": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "address": { "type": "string" },
+        "gstin": { "type": "string" },
+        "businessHours": { "type": "string" },
+        "deliveryFeePaise": { "type": "integer" },
+        "freeDeliveryAbovePaise": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["businessName", "upiId", "upiMerchantName", "supportPhone", "supportEmail", "address", "deliveryFeePaise", "freeDeliveryAbovePaise", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile record containing PII restricted to owner and admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Address": {
+      "title": "Address",
+      "description": "Customer delivery address.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "phone": { "type": "string" },
+        "line1": { "type": "string" },
+        "line2": { "type": "string" },
+        "city": { "type": "string" },
+        "state": { "type": "string" },
+        "pincode": { "type": "string" },
+        "defaultAddress": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "recipientName", "phone", "line1", "city", "state", "pincode", "defaultAddress", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Product quantity in customer cloud cart.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "quantity", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Single-vendor UPI-only customer order.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "items": { "type": "array", "description": "Bounded list (1-50) of ordered product snapshots" },
+        "subtotalPaise": { "type": "integer" },
+        "discountPaise": { "type": "integer" },
+        "deliveryFeePaise": { "type": "integer" },
+        "totalPaise": { "type": "integer" },
+        "couponCode": { "type": "string" },
+        "paymentMethod": { "type": "string", "enum": ["UPI_ONLY"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING_PAYMENT", "PENDING_VERIFICATION", "VERIFIED", "FAILED", "REFUNDED"] },
+        "upiRefId": { "type": "string" },
+        "status": { "type": "string", "enum": ["ORDER_PLACED", "PAYMENT_CONFIRMED", "PROCESSING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"] },
+        "shippingAddress": { "type": "string" },
+        "trackingNote": { "type": "string" },
+        "cancelReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerName", "customerEmail", "customerPhone", "items", "subtotalPaise", "discountPaise", "deliveryFeePaise", "totalPaise", "paymentMethod", "paymentStatus", "status", "shippingAddress", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Store product categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Single-vendor catalog products."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Store discount coupons and offers."
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Store UPI and support contact configuration."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profiles."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/Address" },
+      "description": "Customer saved delivery addresses."
+    },
+    "/users/{userId}/cart/{productId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Customer shopping cart items."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with strict UPI-only payment lifecycle."
+    }
+  }
+}

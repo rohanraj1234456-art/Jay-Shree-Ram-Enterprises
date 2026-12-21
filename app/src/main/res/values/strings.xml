@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">JSR Enterprises</string>
+    <string name="brand_full_name">Jay Shree Ram Enterprises</string>
+    <string name="brand_tagline">Pure Heritage Essentials • Official Store</string>
+    <string name="upi_only_badge">UPI Only • No COD</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_shop">Shop</string>
+    <string name="nav_cart">Cart</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_account">Account</string>
+    <string name="nav_admin">Admin</string>
+    <string name="cd_brand_logo">Jay Shree Ram Enterprises emblem</string>
+    <string name="cd_product_image">Product photo</string>
+    <string name="cd_hero_banner">Curated heritage brassware, spices, and pooja essentials</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_decrease_qty">Decrease quantity</string>
+    <string name="cd_increase_qty">Increase quantity</string>
+    <string name="cd_remove_item">Remove item</string>
+    <string name="cd_copy">Copy to clipboard</string>
+    <string name="cod_disabled_notice">Cash on Delivery is strictly unavailable. All orders are accepted via verified UPI payment only.</string>
+</resources>
