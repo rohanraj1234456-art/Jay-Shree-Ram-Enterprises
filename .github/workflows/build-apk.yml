@@ -22,7 +22,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Verify Java environment
         run: |
           set -euo pipefail
